@@ -1,12 +1,12 @@
 # sensenova-u1-image
 
-调用商汤 SenseNova **U1.5** 图片模型的 Claude Code Skill —— 文生图与基于参考图的图片编辑。
+调用商汤 SenseNova **U1.6 Lite** 图片模型的通用 Agent Skill —— 文生图与基于参考图的图片编辑。
 
 ## 项目简介
 
-本仓库是一个 Claude Code Skill（见 [SKILL.md](./SKILL.md)），封装了通过 `curl` 调用商汤官方图片 API 的完整流程：请求构造、参数校验、响应解析、多图循环、错误重试与友好提示。
+本仓库是一个通用 Agent Skill（见 [SKILL.md](./SKILL.md)），封装了通过 `curl` 调用商汤官方图片 API 的完整流程：请求构造、参数校验、响应解析、多图循环、错误重试与友好提示。
 
-- 模型：`sensenova-u1.5-fast`（加速版，默认）、`sensenova-u1.5-lite`（高质量版 / 参考图创作）
+- 模型：`sensenova-u1.6-lite`（官方当前唯一 U1.6 图片模型，支持 `self_correction`）
 - 能力：文生图 `/v1/images/generations`、图片编辑 `/v1/images/edits`
 - 官方文档：<https://platform.sensenova.cn/docs>
 
@@ -14,12 +14,12 @@
 
 1. 前往 [SenseNova 平台](https://platform.sensenova.cn) 注册账号。
 2. 在控制台（`/console/keys`）创建 API Key。
-3. 首次调用 skill 时把 Key 提供给 Claude，它会记录到 MEMORY.md，后续调用无需重复提供。
+3. 首次调用 skill 时把 Key 提供给你的 AI Agent，它会记录到可持久化的工具设置存储中，后续调用无需重复提供。
 
 ## 使用流程
 
 1. 描述想要的画面（或直接给一张参考图）。
-2. Skill 按用途自动选择模型与尺寸，构造并发送请求。
+2. Skill 按用途自动选择尺寸，构造并发送请求。
 3. 解析响应中的 `data[0].url`（24 小时有效）并下载图片。
 4. 把图片展示给用户。
 
@@ -31,25 +31,31 @@ curl -s --max-time 180 \
   -H "Authorization: Bearer $SENSENOVA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "sensenova-u1.5-fast",
+    "model": "sensenova-u1.6-lite",
     "prompt": "A fluffy white baby seal floating on a calm sea, in a photorealistic style",
     "size": "2048x2048",
     "n": 1,
     "watermark": false,
     "response_format": "url",
+    "self_correction": true,
     "output_format": "png"
   }'
 ```
 
 > 注意 `response_format` 官方默认是 `b64_json`，想要 URL 必须显式传 `"url"`；`watermark` 默认为 `true`，想要无水印需显式传 `false`。完整参数说明见 [SKILL.md](./SKILL.md)。
 
-## 安装到 Claude Code
+## 安装到 AI Agent
 
-```bash
-cp -r . ~/.claude/skills/sensenova-u1-image
-```
+将本目录复制到你的 Agent 的 skills 目录中。常见路径包括：
 
-重启 Claude Code 后，提到「商汤」「U1.5」「文生图」「改图」等关键词即可触发。
+| Agent | 安装目录 |
+|-------|----------|
+| Codex | `~/.codex/skills/sensenova-u1-image` |
+| Claude Code | `~/.claude/skills/sensenova-u1-image` |
+
+若你的 Agent 支持项目级 skills，也可复制到仓库的 `.codex/skills/`、`.claude/skills/` 或其他约定目录。
+
+重启 Agent 后，提到「商汤」「U1.5」「U1.6」「文生图」「改图」等关键词即可触发。
 
 ## 目录结构
 

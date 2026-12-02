@@ -1,13 +1,13 @@
 ---
 name: sensenova-u1-image
-description: Generate and edit images via SenseNova U1.5 models (商汤日日新) using curl against the official image API. Covers sensenova-u1.5-fast and sensenova-u1.5-lite, text-to-image and image editing with reference images. Trigger when the user mentions 商汤, SenseNova, U1, U1.5, 文生图, 图生图, 图片编辑, 改图, or wants to create/modify images from text or reference images using this model family.
+description: Generate and edit images via SenseNova U1.6 Lite (商汤日日新) using curl against the official image API. Covers sensenova-u1.6-lite, self-correction, text-to-image, and image editing with reference images. Trigger when the user mentions 商汤, SenseNova, U1, U1.5, U1.6, 文生图, 图生图, 图片编辑, 改图, or wants to create/modify images from text or reference images using this model family.
 ---
 
-# SenseNova U1.5 图片生成与编辑
+# SenseNova U1.6 图片生成与编辑
 
-通过商汤 SenseNova U1.5 模型 API，将文字描述生成图片，或基于参考图编辑图片。
+通过商汤 SenseNova U1.6 Lite 模型 API，将文字描述生成图片，或基于参考图编辑图片。
 
-> 模型家族：`sensenova-u1.5-fast`（加速版，默认）与 `sensenova-u1.5-lite`（高质量版）。
+> 当前模型：`sensenova-u1.6-lite`（高质量图片创作模型）。
 > Base URL：`https://token.sensenova.cn/v1`
 > 官方文档：https://platform.sensenova.cn/docs
 
@@ -19,12 +19,9 @@ description: Generate and edit images via SenseNova U1.5 models (商汤日日新
 
 | 模型 | model_id | 何时使用 |
 |------|----------|----------|
-| **U1.5 Fast** | `sensenova-u1.5-fast` | 默认选择。生成与编辑效率更高，兼顾质量与响应速度，适合快速创作迭代 |
-| **U1.5 Lite** | `sensenova-u1.5-lite` | 需要最高画面质量、参考图创作、复杂指令与多重约束时 |
+| **U1.6 Lite** | `sensenova-u1.6-lite` | 默认且当前唯一选择。官方定位为最新一代图片创作模型，提升美学表现、文字自修正能力与可控编辑能力 |
 
-两者接口、参数完全一致，只需替换 `model` 字段。
-
-> **向后兼容**：旧模型 ID `sensenova-u1-fast` 实测**仍然可用**（返回 200 正常出图），并不会返回 404。因此既有的 U1 集成不会立即失效，但建议迁移到 `sensenova-u1.5-*`。
+U1.6 官方仅提供 Lite，没有 U1.6 Fast。若用户明确要求旧版，可继续尝试 `sensenova-u1.5-*`；旧 ID 是否仍可用以实际响应为准。
 
 ---
 
@@ -34,9 +31,9 @@ description: Generate and edit images via SenseNova U1.5 models (商汤日日新
 
 首次使用需要 API Token：
 
-1. **检查已有 Token**：在 MEMORY.md 的「工具设置」部分查找 `sensenova-u1-image token`，若已存在则直接使用。
+1. **检查已有 Token**：在当前 Agent 的持久化工具设置中查找 `sensenova-u1-image token`，若已存在则直接使用。
 2. **获取 Token**：若未配置，请用户提供其商汤 API Key（在 [SenseNova 控制台](https://platform.sensenova.cn/console/keys) 创建）。
-3. **保存 Token**：写入 MEMORY.md 的「工具设置」部分：
+3. **保存 Token**：写入当前 Agent 支持的持久化工具设置（例如记忆文件、安全配置或环境变量管理器）：
    ```
    ### sensenova-u1-image
    - token: <the-token-value>
@@ -51,12 +48,13 @@ curl -s --max-time 180 --retry 3 --retry-delay 5 \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "sensenova-u1.5-fast",
+    "model": "sensenova-u1.6-lite",
     "prompt": "你的图片描述",
     "size": "2048x2048",
     "n": 1,
     "watermark": false,
     "response_format": "url",
+    "self_correction": true,
     "output_format": "png"
   }'
 ```
@@ -95,7 +93,7 @@ Content-Type: application/json
 
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `model` | string | 是 | — | `sensenova-u1.5-fast` 或 `sensenova-u1.5-lite` |
+| `model` | string | 是 | — | `sensenova-u1.6-lite` |
 | `prompt` | string | 是 | — | 图像生成描述 |
 | `size` | string | 否 | `auto` | 图像尺寸，格式 `WIDTHxHEIGHT`（如 `1024x1024`），规则见下 |
 | `n` | integer | 否 | `1` | 生成数量，**仅支持 `1`** |
@@ -103,6 +101,7 @@ Content-Type: application/json
 | `response_format` | string | 否 | `b64_json` | `b64_json` 返回 Base64；`url` 返回 24 小时有效的临时下载链接 |
 | `output_format` | string | 否 | `png` | 图片文件格式：`png`、`jpeg`、`webp`（不影响 Base64/URL 的返回方式） |
 | `prompt_extend` | boolean | 否 | `true` | 提示词自动润色扩写；扩写失败时自动回退到原始 prompt |
+| `self_correction` | boolean | 否 | `true` | 图片文字准确性与整体画质自修正开关；需要严格保持原始细节时可设为 `false` |
 
 ### 尺寸规则
 
@@ -139,7 +138,7 @@ Content-Type: application/json
 
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `model` | string | 是 | — | `sensenova-u1.5-fast` 或 `sensenova-u1.5-lite` |
+| `model` | string | 是 | — | `sensenova-u1.6-lite` |
 | `images` | array | 是 | — | 图片对象数组，每项含 `image_url`；**第 1 张为主编辑图**；**至多 5 张**参考图 |
 | `images[].image_url` | string | 是 | — | 公网 URL（http/https）或 Base64 Data URL |
 | `prompt` | string | 是 | — | 编辑指令，描述期望最终画面；去除首尾空格后不可为空；尽量保留未指定修改的主体元素 |
@@ -149,6 +148,7 @@ Content-Type: application/json
 | `output_format` | string | 否 | `png` | `png`、`jpg`、`jpeg`、`webp` |
 | `watermark` | boolean | 否 | `true` | 是否添加官方 Logo 水印 |
 | `prompt_extend` | boolean | 否 | `true` | 提示词自动润色扩写 |
+| `self_correction` | boolean | 否 | `true` | 图片文字准确性与整体画质自修正开关 |
 
 参考图输入两种写法：
 
@@ -182,7 +182,10 @@ Content-Type: application/json
     "input_tokens_details": { "image_tokens": 0, "text_tokens": 1540 },
     "output_tokens": 4096,
     "total_tokens": 5636,
-    "images_count": 1
+    "images_count": 1,
+    "input_image_count": 0,
+    "output_image_count": 1,
+    "output_image_type": "HD"
   }
 }
 ```
@@ -190,6 +193,8 @@ Content-Type: application/json
 - `response_format=url` → `data[].url`；`response_format=b64_json` → `data[].b64_json`
 - 两者互斥，不会同时返回；同一次请求中的所有图片返回格式一致
 - 需要 Base64 落地时：`jq -r '.data[0].b64_json' resp.json | base64 -d > output.png`
+- `usage.output_image_type`：`SD`（≤261 万像素）或 `HD`（>261 万像素）
+- `usage.input_image_count` / `usage.output_image_count`：输入与输出图片数量
 
 ### 图片编辑成功响应
 
@@ -217,7 +222,7 @@ for i in 1 2 3; do
     -H "Authorization: Bearer YOUR_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{
-      "model": "sensenova-u1.5-fast",
+      "model": "sensenova-u1.6-lite",
       "prompt": "精美的花卉特写，高清摄影",
       "size": "2048x2048",
       "n": 1,
@@ -270,7 +275,7 @@ done
 | `400` | `failed_precondition_error` | 前置条件失败（编码失败、引擎不可用等） | 检查 Base64 Data URL 是否完整；稍后重试 |
 | `401` | —（`code: 16`） | Token 缺失（`Authorization Not Found`）或无效（`Forbidden`） | 提示用户检查 / 重新提供 API Key |
 | `403` | `permission_denied_error` | 当前语言权限不足或被策略拦截 | 检查账号是否有该模型权限、内容是否违规 |
-| `404` | `not_found_error` | 模型 ID 未知或已下线（message: `model is not found`，`code: "5"`） | 确认 model 是 `sensenova-u1.5-fast` / `sensenova-u1.5-lite` |
+| `404` | `not_found_error` | 模型 ID 未知或已下线（message: `model is not found`，`code: "5"`） | 确认 model 是 `sensenova-u1.6-lite` |
 
 **实测错误信息原文**（可直接用于快速定位问题）：
 
@@ -302,11 +307,11 @@ size 不合法  -> {"error":{"message":"invalid size, should be auto or WIDTHxHE
 
 ## 使用场景示例
 
-### 示例 1：生成头像（默认 Fast）
+### 示例 1：生成头像（默认 U1.6 Lite）
 
 > 用户说：「帮我生成一个赛博朋克风格的头像」
 
-- `model`: `sensenova-u1.5-fast`，`size`: `2048x2048`（1:1）
+- `model`: `sensenova-u1.6-lite`，`size`: `2048x2048`（1:1）
 - `prompt`: `赛博朋克风格的头像，霓虹灯光，未来感，数字艺术`
 
 ### 示例 2：桌面壁纸
@@ -323,11 +328,11 @@ size 不合法  -> {"error":{"message":"invalid size, should be auto or WIDTHxHE
 - `size`: `1536x2720`（9:16，2K）
 - `prompt`: `可爱的橘猫趴在窗台上，阳光洒落，温馨治愈风格，插画`
 
-### 示例 4：高质量海报（Lite + 4K）
+### 示例 4：高质量海报（4K）
 
 > 用户说：「做一张电影质感的竖版海报」
 
-- `model`: `sensenova-u1.5-lite`，`size`: `4096x4096`（4K）
+- `model`: `sensenova-u1.6-lite`，`size`: `4096x4096`（4K）
 - `prompt`: `电影质感竖版海报，戏剧性光影，胶片颗粒，宽幅构图`
 
 ### 示例 5：改图（基于参考图编辑）
@@ -339,7 +344,7 @@ curl -s https://token.sensenova.cn/v1/images/edits \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "sensenova-u1.5-lite",
+    "model": "sensenova-u1.6-lite",
     "images": [{ "image_url": "https://.../原图.png" }],
     "prompt": "将背景替换为广阔冰川，保持主体人物不变",
     "size": "auto",
@@ -389,6 +394,7 @@ A：描述越具体越好。推荐结构：`主体 + 场景/背景 + 风格 + �
 |--------|------|
 | `sensenova-u1.5-fast` 2048x2048 出图 | ✅ HTTP 200，15.1s，落地为真 2048×2048 PNG（4.6MB） |
 | `sensenova-u1.5-lite` 出图 | ✅ HTTP 200，14.1s |
+| `sensenova-u1.6-lite` | ✅ 官方文档「模型总览」列出该模型 ID，并有完整生成 / 编辑 API 说明 |
 | `watermark:false` | ✅ 四角干净，无水印 |
 | 省略 `watermark`（默认 true） | ✅ 右下角出现「日日新 SenseNova」Logo |
 | 省略 `response_format`（默认 b64_json） | ✅ `data[0]` 只有 `b64_json`，**完全没有 `url` 键** |
@@ -422,5 +428,6 @@ A：描述越具体越好。推荐结构：`主体 + 场景/背景 + 风格 + �
 - 每次请求显式传 `watermark` 与 `response_format`，避免官方默认值变更带来意外。
 - 用户未指定尺寸时按用途从推荐表选择；自定义尺寸须校验 32 倍数 / 512–4096 / 比例 ≤ 3:1。
 - 图片 URL 24 小时失效，生成后立即下载保存。
-- 需要最高画质或参考图创作时用 `sensenova-u1.5-lite`，日常快速出图用 `sensenova-u1.5-fast`。
+- U1.6 官方当前仅提供 `sensenova-u1.6-lite`；文生图与参考图编辑都使用该模型。
+- `self_correction` 默认开启；需要严格保持原图或原文字细节时可显式传 `false`。
 - 遇到错误时优先自动重试，重试失败后给出友好的中文提示与解决建议。
